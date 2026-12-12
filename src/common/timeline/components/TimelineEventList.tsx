@@ -26,40 +26,45 @@ const dateWithYearFormat = new DateTimeFormat({
     weekday: "short",
 });
 
+/**
+ * 日付の境界のオフセットを考慮した isSameDay
+ *
+ * @param date1 - 日付1
+ * @param date2 - 日付2
+ * @param dateBorderOffset - 日付境界のオフセット（ミリ秒）
+ * @returns 日付1と日付2が同じ日付かどうか
+ */
+export function isSameDayWithOffset(
+    date1: Date | number | undefined,
+    date2: Date | number | undefined,
+    dateBorderOffset: number
+): boolean {
+    if (date1 === undefined || date2 === undefined) {
+        return false;
+    }
+
+    const d1 = new Date(date1);
+    const d2 = new Date(date2);
+    d1.setMilliseconds(d1.getMilliseconds() - dateBorderOffset);
+    d2.setMilliseconds(d2.getMilliseconds() - dateBorderOffset);
+
+    return dateFnsIsSameDay(d1, d2);
+}
+
 export const TimelineEventList: FC<TimelineEventListProps> = (props) => {
     const [dateBorderOffset] = useConfig(ConfigKey.TimelineDateBorderOffset);
     const showWarning = !useConfig(ConfigKey.HiddenTips)[0].includes("timeline_warning");
-
-    /**
-     * 日付の境界のオフセットを考慮した isSameDay
-     *
-     * @param date1 - 日付1
-     * @param date2 - 日付2
-     * @returns 日付1と日付2が同じ日付かどうか
-     */
-    function isSameDay(date1?: Date | number, date2?: Date | number) {
-        if (!date1 || !date2) {
-            return false;
-        }
-
-        const d1 = new Date(date1);
-        const d2 = new Date(date2);
-        d1.setMilliseconds(d1.getMilliseconds() - dateBorderOffset);
-        d2.setMilliseconds(d2.getMilliseconds() - dateBorderOffset);
-
-        return dateFnsIsSameDay(date1, date2);
-    }
 
     return (
         <Stack p={props.variant === "popup" ? 1 : 0} sx={{ overflowY: "auto" }}>
             {showWarning && <Warning />}
 
             {props.events.map((event, i) => {
-                const prevEventDate = i > 0 ? props.events[i - 1].timesort * 1000 : 0;
+                const prevEventDate = i > 0 ? props.events[i - 1].timesort * 1000 : undefined;
                 const eventDate = event.timesort * 1000;
                 return (
                     <Fragment key={event.id}>
-                        {!isSameDay(eventDate - dateBorderOffset, prevEventDate - dateBorderOffset) && (
+                        {!isSameDayWithOffset(eventDate, prevEventDate, dateBorderOffset) && (
                             <Typography
                                 variant="body2"
                                 color={isPast(eventDate) ? "error.main" : "text.primary"}

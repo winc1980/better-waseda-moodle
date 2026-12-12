@@ -5,15 +5,29 @@ import { combinePromise } from "@/common/util/combine-promise";
 
 const BADGE_UPDATE_ALARM_NAME = "badge_update";
 
+let badgeAlarmListenerRegistered = false;
+
+/**
+ * バッジ更新用の alarms.onAlarm リスナーを同期的に登録する。
+ *
+ * @param initPromise - バックグラウンド初期化完了を待つ Promise
+ */
+export function registerBadgeAlarmListener(initPromise: Promise<void>): void {
+    if (badgeAlarmListenerRegistered) return;
+    badgeAlarmListenerRegistered = true;
+
+    browser.alarms.onAlarm.addListener((alarm) => {
+        if (alarm.name === BADGE_UPDATE_ALARM_NAME) {
+            void initPromise.then(() => updateBadge());
+        }
+    });
+}
+
 /**
  * バッジの表示機能を初期化する。
  */
 export function initBadge(): void {
-    browser.alarms.onAlarm.addListener((alarm) => {
-        if (alarm.name === BADGE_UPDATE_ALARM_NAME) {
-            updateBadge();
-        }
-    });
+    registerBadgeAlarmListener(Promise.resolve());
 
     addOnConfigChangeListener(ConfigKey.TimelineEnabled, updateBadge, false);
     addOnConfigChangeListener(ConfigKey.TimelineForwardDays, updateBadge, false);

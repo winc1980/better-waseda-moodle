@@ -17,6 +17,7 @@ import { initFixPortalLink } from "./fix-portal-link/background";
 import { initFixSyllabusLink } from "./fix-syllabus-link/background";
 import { core_calendar_get_action_events_by_timesort } from "./common/api/moodle/calendar";
 import { initTimeline } from "./popup/background";
+import { registerBadgeAlarmListener } from "./popup/badge";
 import { initAutoSessionExtension } from "./auto-session-extension/background";
 import { initLauncher } from "./launcher/background";
 import { initAssignmentFilename } from "./assignment-filename/background";
@@ -44,6 +45,8 @@ assertExtensionContext("background");
     initMessengerServer(initPromise);
     // browser.runtime.onInstalled.addListener、browser.contextMenus.onClicked.addListenerも同期的に呼び出される必要がある
     initLauncher();
+    // browser.alarms.onAlarm.addListenerもMV3ではトップレベルで同期的に登録する必要がある
+    registerBadgeAlarmListener(initPromise);
     // ブラウザ起動時に拡張機能のバックグラウンドスクリプトを読み込んでほしい
     browser.runtime.onStartup.addListener(() => undefined);
 

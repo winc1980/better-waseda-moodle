@@ -5,7 +5,12 @@
   "private": true,
   "scripts": {
     "dev": "webextension-toolbox dev -s src --no-auto-reload",
-    "build": "webextension-toolbox build -s src"
+    "build": "webextension-toolbox build -s src",
+    "build:chrome": "webextension-toolbox build -s src chrome",
+    "build:firefox": "webextension-toolbox build -s src firefox",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint \"src/**/*.{ts,tsx}\"",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.271",
@@ -13,11 +18,12 @@
     "@types/encoding-japanese": "^2.0.1",
     "@types/firefox-webext-browser": "^120.0.3",
     "@types/md5": "^2.3.5",
+    "@types/node": "^20.19.43",
     "@types/react-color": "^3.0.6",
     "@types/react-dom": "^18.0.9",
     "@typescript-eslint/eslint-plugin": "^5.45.1",
     "@typescript-eslint/parser": "^5.45.1",
-    "@webextension-toolbox/webextension-toolbox": "^5.2.2",
+    "@webextension-toolbox/webextension-toolbox": "^6.2.0",
     "css-loader": "^7.1.0",
     "css-minimizer-webpack-plugin": "^5.0.0",
     "eslint": "^8.29.0",
@@ -39,6 +45,7 @@
     "prettier": "^2.8.0",
     "string-replace-loader": "^3.1.0",
     "style-loader": "^4.0.0",
+    "vitest": "^3.2.7",
     "webpack-bundle-analyzer": "^4.8.0",
     "webpack-preprocessor-loader": "^1.3.0"
   },
