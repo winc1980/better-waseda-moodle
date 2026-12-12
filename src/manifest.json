@@ -75,7 +75,8 @@
         "scripting",
         "declarativeNetRequestWithHostAccess",
         "webRequest",
-        "webRequestBlocking"
+        "webRequestBlocking",
+        "downloads"
     ],
     "__chrome__permissions": [
         "storage",
@@ -83,7 +84,8 @@
         "alarms",
         "scripting",
         "declarativeNetRequestWithHostAccess",
-        "offscreen"
+        "offscreen",
+        "downloads"
     ],
     "host_permissions": ["https://login.microsoftonline.com/*", "*://*.waseda.jp/*"],
     "web_accessible_resources": [
