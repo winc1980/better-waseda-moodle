@@ -10,10 +10,20 @@ import { core_webservice_get_site_info } from "@/common/api/moodle/core_webservi
 import { callMoodleAPI } from "@/common/api/moodle/moodle";
 import { callMoodleMobileAPI } from "@/common/api/moodle/mobileAPI";
 import { core_course_get_contents } from "@/common/api/moodle/core_course";
+import { mod_assign_get_assignments } from "@/common/api/moodle/mod_assign";
 import { updateBadge } from "@/popup/badge";
 import { errorToString } from "@/common/error";
 import { collectSyllabusInformation } from "@/common/course/collect-syllabus-information";
 import { getEnrollmentYear } from "@/common/user/user";
+import {
+    cancelMaterialSync,
+    getMaterialSyncRecords,
+    getMaterialSyncState,
+    startMaterialSync,
+} from "@/material-sync/engine";
+import { getMaterialSyncSettings, updateMaterialSyncSettings } from "@/material-sync/settings";
+import { diagnoseSingleFileDownload, diagnoseWebServiceToken } from "@/material-sync/diagnostics";
+import { StartMaterialSyncOptions } from "@/material-sync/types";
 
 assertExtensionContext("background");
 
@@ -39,8 +49,17 @@ export const messengerCommands = {
     callMoodleAPI,
     callMoodleMobileAPI,
     core_course_get_contents,
+    mod_assign_get_assignments,
     updateBadge,
     getEnrollmentYear,
+    startMaterialSync: (options?: StartMaterialSyncOptions) => startMaterialSync(options),
+    cancelMaterialSync,
+    getMaterialSyncState,
+    getMaterialSyncSettings,
+    updateMaterialSyncSettings,
+    getMaterialSyncRecords,
+    diagnoseWebServiceToken,
+    diagnoseSingleFileDownload,
 } as const satisfies Record<string, (...args: any[]) => any>;
 
 export type MessengerMessage<T extends keyof typeof messengerCommands> =
