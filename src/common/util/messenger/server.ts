@@ -23,6 +23,12 @@ import {
 } from "@/material-sync/engine";
 import { getMaterialSyncSettings, updateMaterialSyncSettings } from "@/material-sync/settings";
 import { diagnoseSingleFileDownload, diagnoseWebServiceToken } from "@/material-sync/diagnostics";
+import {
+    diagnoseAjaxCourseContents,
+    diagnoseAjaxCourseFormatState,
+    diagnoseCompareTokenAndAjax,
+    diagnoseHtmlCourseFallback,
+} from "@/material-sync/ajax-diagnostics";
 import { StartMaterialSyncOptions } from "@/material-sync/types";
 
 assertExtensionContext("background");
@@ -60,6 +66,10 @@ export const messengerCommands = {
     getMaterialSyncRecords,
     diagnoseWebServiceToken,
     diagnoseSingleFileDownload,
+    diagnoseAjaxCourseContents,
+    diagnoseAjaxCourseFormatState,
+    diagnoseHtmlCourseFallback,
+    diagnoseCompareTokenAndAjax,
 } as const satisfies Record<string, (...args: any[]) => any>;
 
 export type MessengerMessage<T extends keyof typeof messengerCommands> =

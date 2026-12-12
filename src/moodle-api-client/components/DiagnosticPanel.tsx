@@ -20,6 +20,12 @@ import { call } from "@/common/util/messenger/client";
 import type { CourseSection } from "@/common/api/moodle/core_course";
 import type { GetAssignmentsResponse } from "@/common/api/moodle/mod_assign";
 import type { MoodleCourse } from "@/common/course/provider/moodle";
+import type {
+    AjaxCourseContentsDiagResult,
+    AjaxCourseFormatStateDiagResult,
+    HtmlCourseFallbackDiagResult,
+    TokenVsAjaxComparisonResult,
+} from "@/material-sync/ajax-diagnostics";
 import {
     MATERIAL_SYNC_STATE_KEY,
     type DownloadAuthMode,
@@ -108,6 +114,10 @@ export const DiagnosticPanel: FC = () => {
     const [settingsMessage, setSettingsMessage] = useState<string | null>(null);
 
     const [syncState, setSyncState] = useState<SyncJobState | null>(null);
+    const [ajaxContentsSummary, setAjaxContentsSummary] = useState<AjaxCourseContentsDiagResult | null>(null);
+    const [ajaxFormatSummary, setAjaxFormatSummary] = useState<AjaxCourseFormatStateDiagResult | null>(null);
+    const [htmlFallbackSummary, setHtmlFallbackSummary] = useState<HtmlCourseFallbackDiagResult | null>(null);
+    const [comparisonSummary, setComparisonSummary] = useState<TokenVsAjaxComparisonResult | null>(null);
 
     useEffect(() => {
         void (async () => {
@@ -271,6 +281,46 @@ export const DiagnosticPanel: FC = () => {
             return { cancelRequested: cancelled };
         });
 
+    const requireSelectedCourseId = (): number => {
+        const courseid = Number(selectedCourseId);
+        if (!Number.isInteger(courseid) || courseid <= 0) {
+            throw new Error("有効な courseId を指定してください（先に「コース一覧を取得」を実行すると選択できます）");
+        }
+        return courseid;
+    };
+
+    const handleDiagnoseAjaxCourseContents = () =>
+        runAction(async () => {
+            const courseid = requireSelectedCourseId();
+            const res = await call("diagnoseAjaxCourseContents", courseid);
+            setAjaxContentsSummary(res);
+            return res;
+        });
+
+    const handleDiagnoseAjaxCourseFormatState = () =>
+        runAction(async () => {
+            const courseid = requireSelectedCourseId();
+            const res = await call("diagnoseAjaxCourseFormatState", courseid);
+            setAjaxFormatSummary(res);
+            return res;
+        });
+
+    const handleDiagnoseHtmlFallback = () =>
+        runAction(async () => {
+            const courseid = requireSelectedCourseId();
+            const res = await call("diagnoseHtmlCourseFallback", courseid);
+            setHtmlFallbackSummary(res);
+            return res;
+        });
+
+    const handleDiagnoseCompareTokenAndAjax = () =>
+        runAction(async () => {
+            const courseid = requireSelectedCourseId();
+            const res = await call("diagnoseCompareTokenAndAjax", courseid);
+            setComparisonSummary(res);
+            return res;
+        });
+
     return (
         <Box p={2} sx={{ overflow: "auto", height: "100%" }}>
             <Stack spacing={2}>
@@ -386,7 +436,122 @@ export const DiagnosticPanel: FC = () => {
                 <Paper variant="outlined" sx={{ p: 2 }}>
                     <Stack spacing={1.5}>
                         <Typography variant="subtitle1" fontWeight="bold">
-                            2. 保存先設定 &amp; 手動同期
+                            2. PoC: Cookie + sesskey (ajax) / HTML フォールバック診断 &amp; QR 方式比較
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                            上で指定した courseId に対し、QR トークンを使わず Cookie + sesskey + 一時 DNR ルール（User-Agent:
+                            MoodleMobile、終了時に必ず削除）で資料一覧が取れるかを検証します。sesskey・Cookie・トークンの値は表示・保存しません。
+                        </Typography>
+                        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                            <Button
+                                variant="contained"
+                                disabled={busy || !selectedCourseId}
+                                onClick={handleDiagnoseAjaxCourseContents}
+                            >
+                                ajax で core_course_get_contents
+                            </Button>
+                            <Button
+                                variant="outlined"
+                                disabled={busy || !selectedCourseId}
+                                onClick={handleDiagnoseAjaxCourseFormatState}
+                            >
+                                ajax で core_courseformat_get_state
+                            </Button>
+                            <Button
+                                variant="outlined"
+                                disabled={busy || !selectedCourseId}
+                                onClick={handleDiagnoseHtmlFallback}
+                            >
+                                HTML 解析フォールバック試験（DL なし）
+                            </Button>
+                            <Button
+                                variant="contained"
+                                color="secondary"
+                                disabled={busy || !selectedCourseId}
+                                onClick={handleDiagnoseCompareTokenAndAjax}
+                            >
+                                QR トークン方式 vs ajax 方式を比較
+                            </Button>
+                        </Stack>
+
+                        {ajaxContentsSummary && (
+                            <Box sx={{ p: 1, bgcolor: "action.hover", borderRadius: 1 }}>
+                                <Typography variant="body2">
+                                    <strong>[ajax core_course_get_contents]</strong>{" "}
+                                    {ajaxContentsSummary.ok
+                                        ? `成功 / セクション: ${ajaxContentsSummary.sectionCount ?? 0} / ファイル: ${
+                                              ajaxContentsSummary.fileCount ?? 0
+                                          } (fileurl: ${ajaxContentsSummary.fieldCoverage?.withFileUrl ?? 0}, filesize: ${
+                                              ajaxContentsSummary.fieldCoverage?.withFileSize ?? 0
+                                          }, timemodified: ${ajaxContentsSummary.fieldCoverage?.withTimeModified ?? 0})`
+                                        : `失敗 (${ajaxContentsSummary.errorcode ?? "no-code"}): ${
+                                              ajaxContentsSummary.error ?? ""
+                                          }`}{" "}
+                                    / DNR ルール削除済み: {String(ajaxContentsSummary.sessionRuleRemoved)}
+                                </Typography>
+                            </Box>
+                        )}
+
+                        {ajaxFormatSummary && (
+                            <Box sx={{ p: 1, bgcolor: "action.hover", borderRadius: 1 }}>
+                                <Typography variant="body2">
+                                    <strong>[ajax core_courseformat_get_state]</strong>{" "}
+                                    {ajaxFormatSummary.ok
+                                        ? `成功 / モジュール総数: ${
+                                              ajaxFormatSummary.moduleCount ?? 0
+                                          } / resource・folder: ${ajaxFormatSummary.resourceAndFolderCount ?? 0} (URL あり: ${
+                                              ajaxFormatSummary.resourceAndFolderWithUrlCount ?? 0
+                                          })`
+                                        : `失敗 (${ajaxFormatSummary.errorcode ?? "no-code"}): ${
+                                              ajaxFormatSummary.error ?? ""
+                                          }`}{" "}
+                                    / DNR ルール削除済み: {String(ajaxFormatSummary.sessionRuleRemoved)}
+                                </Typography>
+                            </Box>
+                        )}
+
+                        {htmlFallbackSummary && (
+                            <Box sx={{ p: 1, bgcolor: "action.hover", borderRadius: 1 }}>
+                                <Typography variant="body2">
+                                    <strong>[HTML フォールバック試験]</strong>{" "}
+                                    {htmlFallbackSummary.ok
+                                        ? `成功 / resource リンク: ${htmlFallbackSummary.resourceLinkCount} 件 / folder リンク: ${htmlFallbackSummary.folderLinkCount} 件`
+                                        : `失敗: ${htmlFallbackSummary.error ?? ""}`}
+                                    {htmlFallbackSummary.resourceProbe &&
+                                        ` / 1件解決(${htmlFallbackSummary.resourceProbe.resolutionMethod}): pluginfile=${String(
+                                            htmlFallbackSummary.resourceProbe.isPluginFileUrl
+                                        )}, HEAD=${String(htmlFallbackSummary.resourceProbe.headStatus ?? "-")}, Content-Length=${String(
+                                            htmlFallbackSummary.resourceProbe.hasContentLength
+                                        )}, Last-Modified=${String(htmlFallbackSummary.resourceProbe.hasLastModified)}`}
+                                </Typography>
+                            </Box>
+                        )}
+
+                        {comparisonSummary && (
+                            <Box sx={{ p: 1, bgcolor: "action.hover", borderRadius: 1 }}>
+                                <Typography variant="body2">
+                                    <strong>[QR トークン方式 vs ajax 方式 比較]</strong> QR 方式:{" "}
+                                    {comparisonSummary.tokenResult.ok
+                                        ? `成功 (${comparisonSummary.tokenResult.fileCount ?? 0} 件)`
+                                        : `失敗 (${comparisonSummary.tokenResult.error ?? ""})`}{" "}
+                                    / ajax 方式:{" "}
+                                    {comparisonSummary.ajaxResult.ok
+                                        ? `成功 (${comparisonSummary.ajaxResult.fileCount ?? 0} 件)`
+                                        : `失敗 (${comparisonSummary.ajaxResult.errorcode ?? ""} ${
+                                              comparisonSummary.ajaxResult.error ?? ""
+                                          })`}
+                                    {comparisonSummary.comparison &&
+                                        ` / 一致: ${comparisonSummary.comparison.commonCount} 件 / QR のみ: ${comparisonSummary.comparison.onlyInTokenCount} 件 / ajax のみ: ${comparisonSummary.comparison.onlyInAjaxCount} 件 / 項目差: ${comparisonSummary.comparison.fieldDiffCount} 件`}
+                                </Typography>
+                            </Box>
+                        )}
+                    </Stack>
+                </Paper>
+
+                <Paper variant="outlined" sx={{ p: 2 }}>
+                    <Stack spacing={1.5}>
+                        <Typography variant="subtitle1" fontWeight="bold">
+                            3. 保存先設定 &amp; 手動同期
                         </Typography>
                         <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                             <TextField
