@@ -87,12 +87,10 @@ export async function core_course_get_enrolled_courses_by_timeline_classificatio
 
 export type GetContentsRequest = {
     courseid: number;
-    options?: [
-        {
-            name: string;
-            value: string;
-        }
-    ];
+    options?: {
+        name: string;
+        value: string;
+    }[];
 };
 
 export type GetContentsResponse = CourseSection[];
@@ -108,6 +106,37 @@ export type CourseSection = {
     availabilityinfo?: string;
     modules: CourseModule[];
 };
+export type CourseModuleContent = {
+    type: string;
+    filename: string;
+    filepath?: string;
+    filesize: number;
+    fileurl?: string;
+    content?: string;
+    timecreated?: number;
+    timemodified?: number;
+    sortorder?: number;
+    mimetype?: string;
+    isexternalfile?: boolean;
+    repositorytype?: string;
+    userid?: number;
+    author?: string;
+    license?: string;
+    tags?: {
+        id: number;
+        name: string;
+        rawname: string;
+        isstandard: boolean;
+        tagcollid: number;
+        taginstanceid: number;
+        taginstancecontextid: number;
+        itemid: number;
+        ordering: number;
+        flag?: number;
+        viewurl?: string;
+    }[];
+};
+
 export type CourseModule = {
     id: number;
     url?: string;
@@ -119,12 +148,12 @@ export type CourseModule = {
     uservisible?: boolean;
     availabilityinfo?: string;
     visibleoncoursepage?: number;
-    modicon: string;
+    modicon?: string;
     modname: string;
     purpose?: string;
-    modplural: string;
+    modplural?: string;
     availability?: string;
-    indent: number;
+    indent?: number;
     onclick?: string;
     afterlink?: string;
     activitybadge?: {
@@ -158,43 +187,14 @@ export type CourseModule = {
         }[];
     };
     downloadcontent?: number;
-    dates: {
+    dates?: {
         label: string;
         timestamp: number;
         relativeto?: number;
         dataid?: string;
     }[];
     groupmode?: number;
-    contents?: {
-        type: string;
-        filename: string;
-        filepath?: string;
-        filesize: number;
-        fileurl?: string;
-        content?: string;
-        timecreated?: number;
-        timemodified?: number;
-        sortorder?: number;
-        mimetype?: string;
-        isexternalfile?: boolean;
-        repositorytype?: string;
-        userid?: number;
-        author?: string;
-        license?: string;
-        tags?: {
-            id: number;
-            name: string;
-            rawname: string;
-            isstandard: boolean;
-            tagcollid: number;
-            taginstanceid: number;
-            taginstancecontextid: number;
-            itemid: number;
-            ordering: number;
-            flag?: number;
-            viewurl?: string;
-        }[];
-    }[];
+    contents?: CourseModuleContent[];
     contentsinfo?: {
         filescount: number;
         filesize: number;
